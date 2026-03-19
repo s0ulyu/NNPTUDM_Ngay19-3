@@ -2,6 +2,7 @@ var express = require('express');
 var router = express.Router();
 let slugify = require('slugify');
 let productModel = require('../schemas/products')
+let inventoryModel = require('../schemas/inventories');
 
 /* GET users listing. */
 router.get('/', async function (req, res, next) {
@@ -71,21 +72,37 @@ router.get('/:id', async function (req, res, next) {
 // });
 //CREATE UPDATE DELETE
 router.post('/', async function (req, res) {
-    let newProduct = new productModel({
-        title: req.body.title,
-        slug: slugify(req.body.title, {
-            replacement: '-',
-            remove: undefined,
-            lower: true,
-            strict: true
-        }),
-        price: req.body.price,
-        description: req.body.description,
-        category: req.body.category,
-        images: req.body.images
-    })
-    await newProduct.save()
-    res.send(newProduct)
+    try {
+        let newProduct = new productModel({
+            title: req.body.title,
+            slug: slugify(req.body.title, {
+                replacement: '-',
+                remove: undefined,
+                lower: true,
+                strict: true
+            }),
+            price: req.body.price,
+            description: req.body.description,
+            category: req.body.category,
+            images: req.body.images
+        })
+        await newProduct.save()
+    
+        // Tạo inventory tương ứng tự động với số lượng bằng 0
+        await inventoryModel.create({
+            product: newProduct._id,
+            stock: 0,
+            reserved: 0,
+            soldCount: 0
+        });
+    
+        res.send(newProduct)
+    } catch (error) {
+        // Bắt lỗi và trả về mã 400 thay vì làm sập server
+        res.status(400).send({
+            message: error.message
+        });
+    }
 })
 router.put('/:id', async function (req, res) {
 
